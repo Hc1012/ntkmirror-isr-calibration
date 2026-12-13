@@ -1,10 +1,18 @@
-# Order sensitivity in ntkmirror's ISR verifier: a small calibration study
+# Does penalising order sensitivity improve claim verification?
 
-ntkmirror's new hallucination detector ([`isr-auc`](https://github.com/leochlon/ntkmirror)) scores whether a claim is supported by its evidence. It reports a single-pass score (`q_canon`), an order-marginalized score over k random evidence orderings (`q_marg`), and an ISR score that penalizes claims whose support probability is unstable under reordering (`isr = q_marg − λ·std`, shipped λ = 1).
+**Joseph Chames** · Verifier calibration · Qwen2.5-Instruct
 
-I ran the verifier on Qwen2.5-0.5B and 1.5B (Instruct) across vitaminc, hotpot, and ragtruth, 200 rows per run, on a free Colab T4. Total GPU time was under an hour. Five things came out of it, and one of them surprised me: at these scales, the dispersion penalty subtracts a signal that is positively correlated with support. The instability the penalty punishes is carried mostly by *supported* claims.
+On 200 HotpotQA examples with the 1.5B model, averaging six evidence orderings gave an AUROC of **0.8115**. Applying the standard instability penalty reduced it to **0.7861**. Supported claims often showed the greater variation, so a penalty on that variation could remove useful information.
 
-![Calibration figure](isr_calibration_figure.png)
+[Calibration plot](isr_calibration_figure.png) · [Six-ordering results](isr_hotpot_1p5b.json) · [Plotting code](make_figure.py)
+
+## What the scores mean
+
+The [ntkmirror](https://github.com/leochlon/ntkmirror) verifier estimates whether evidence supports a claim. `q_canon` uses one fixed order. `q_marg` averages over shuffled orders. `isr` subtracts the standard deviation of the resulting probabilities from the average at the default penalty weight of one.
+
+The comparison covers the 0.5B and 1.5B models across VitaminC, HotpotQA and RAGTruth, with 200 rows per run on a Colab T4. The runs use a single ordering seed. The [follow-up study](https://github.com/Hc1012/order-dispersion-scaling) examines how the pattern changes at larger scales.
+
+![Verifier calibration by dataset and number of orderings](isr_calibration_figure.png)
 
 ## Setup
 
